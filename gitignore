@@ -1,0 +1,23 @@
+# Build
+target/
+build/
+out/
+.gradle/
+*.class
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+nbproject/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Laufzeitdaten
+data/
+*.log
