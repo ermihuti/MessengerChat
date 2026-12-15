@@ -1,10 +1,14 @@
 package at.fhtw.messengerchat.client;
 
 import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+
+import java.io.IOException;
 
 public class MessengerChat extends Application {
     @Override
@@ -16,8 +20,20 @@ public class MessengerChat extends Application {
     }
 
     private void showMain(Stage stage, ServerConnection connection, String username) {
+        FXMLLoader loader = new FXMLLoader(MessengerChat.class.getResource("MainView.fxml"));
+        Parent root;
+        try {
+            root = loader.load();
+        } catch (IOException e) {
+            connection.close();
+            new Alert(Alert.AlertType.ERROR, "Hauptfenster konnte nicht geladen werden: " + e.getMessage()).showAndWait();
+            Platform.exit();
+            return;
+        }
+        MainController controller = loader.getController();
         stage.setTitle("MessengerChat - " + username);
-        stage.setScene(new Scene(new StackPane(new Label("Eingeloggt als " + username)), 640, 480));
+        stage.setScene(new Scene(root, 320, 520));
         stage.setOnCloseRequest(event -> connection.close());
+        controller.start(connection, username);
     }
 }
