@@ -63,10 +63,6 @@ public class ServerConnection implements AutoCloseable {
         listeners.add(listener);
     }
 
-    public void removeListener(MessageListener listener) {
-        listeners.remove(listener);
-    }
-
     public synchronized void startReceiving() {
         if (receiver != null) {
             return;

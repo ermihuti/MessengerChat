@@ -3,7 +3,6 @@ package at.fhtw.messengerchat.client;
 import at.fhtw.messengerchat.common.Message;
 import at.fhtw.messengerchat.common.UserListMessage;
 
-import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -41,10 +40,6 @@ public class MainController implements ServerConnection.MessageListener {
         userLabel.setText(username);
         connection.addListener(this);
         connection.startReceiving();
-    }
-
-    public ReadOnlyObjectProperty<String> selectedContactProperty() {
-        return contactList.getSelectionModel().selectedItemProperty();
     }
 
     @Override
