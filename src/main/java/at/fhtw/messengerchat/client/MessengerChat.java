@@ -1,11 +1,12 @@
 package at.fhtw.messengerchat.client;
 
-import at.fhtw.messengerchat.common.Message;
-import at.fhtw.messengerchat.common.ProtocolException;
-
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -21,30 +22,27 @@ public class MessengerChat extends Application {
     }
 
     private void showMain(Stage stage, ServerConnection connection, String username) {
+        FXMLLoader loader = new FXMLLoader(MessengerChat.class.getResource("MainView.fxml"));
+        Parent contactPane;
+        try {
+            contactPane = loader.load();
+        } catch (IOException e) {
+            connection.close();
+            new Alert(Alert.AlertType.ERROR, "Hauptfenster konnte nicht geladen werden: " + e.getMessage()).showAndWait();
+            Platform.exit();
+            return;
+        }
+        MainController controller = loader.getController();
         ChatHistoryStore historyStore = new ChatHistoryStore(Path.of("data", "history", username));
         ChatView chatView = new ChatView(username, connection, historyStore);
-        startReceiver(connection, chatView);
-        stage.setTitle("MessengerChat - " + username);
-        stage.setScene(new Scene(chatView.getRoot(), 640, 480));
-        stage.setOnCloseRequest(event -> connection.close());
-    }
 
-    private void startReceiver(ServerConnection connection, ChatView chatView) {
-        Thread receiver = new Thread(() -> {
-            try {
-                while (true) {
-                    try {
-                        Message message = connection.receive();
-                        Platform.runLater(() -> chatView.handle(message));
-                    } catch (ProtocolException e) {
-                        System.err.println("Ungültige Nachricht vom Server: " + e.getMessage());
-                    }
-                }
-            } catch (IOException e) {
-                Platform.runLater(() -> chatView.showError("Verbindung getrennt: " + e.getMessage()));
-            }
-        }, "receiver");
-        receiver.setDaemon(true);
-        receiver.start();
+        BorderPane root = new BorderPane(chatView.getRoot());
+        root.setLeft(contactPane);
+        stage.setTitle("MessengerChat - " + username);
+        stage.setScene(new Scene(root, 900, 520));
+        stage.setOnCloseRequest(event -> connection.close());
+
+        connection.addListener(chatView::handle);
+        controller.start(connection, username, chatView::openChat);
     }
 }
