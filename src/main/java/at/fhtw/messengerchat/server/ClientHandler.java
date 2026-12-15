@@ -1,5 +1,6 @@
 package at.fhtw.messengerchat.server;
 
+import at.fhtw.messengerchat.common.ChatMessage;
 import at.fhtw.messengerchat.common.ErrorMessage;
 import at.fhtw.messengerchat.common.LoginMessage;
 import at.fhtw.messengerchat.common.Message;
@@ -59,8 +60,8 @@ public class ClientHandler implements Runnable {
         if (username == null) {
             return;
         }
-        ClientRegistry registry = server.getClientRegistry();
-        registry.remove(username, this);
+        ClientRegistry registry = server.getRegistry();
+        registry.unregister(username, this);
         registry.broadcastUserList();
     }
 
@@ -79,6 +80,8 @@ public class ClientHandler implements Runnable {
             handleLogin(login);
         } else if (username == null) {
             send(new ErrorMessage("Bitte zuerst einloggen"));
+        } else if (message instanceof ChatMessage chat) {
+            handleChat(chat);
         } else {
             send(new ErrorMessage("Nicht unterstützte Nachricht: " + message.getType()));
         }
@@ -98,11 +101,11 @@ public class ClientHandler implements Runnable {
             send(new ErrorMessage("Du bist bereits als " + username + " eingeloggt"));
             return;
         }
-        ClientRegistry registry = server.getClientRegistry();
+        ClientRegistry registry = server.getRegistry();
         try {
             server.getUserStore().login(message.getUsername(), message.getPassword());
             synchronized (registry) {
-                registry.add(message.getUsername(), this);
+                registry.register(message.getUsername(), this);
                 username = message.getUsername();
                 send(new SuccessMessage("Login erfolgreich"));
             }
@@ -111,6 +114,15 @@ public class ClientHandler implements Runnable {
             return;
         }
         registry.broadcastUserList();
+    }
+
+    private void handleChat(ChatMessage chat) {
+        ClientHandler recipient = server.getRegistry().find(chat.getRecipient());
+        if (recipient == null) {
+            send(new ErrorMessage(chat.getRecipient() + " ist offline"));
+            return;
+        }
+        recipient.send(new ChatMessage(username, chat.getRecipient(), chat.getText()));
     }
 
     private String describe() {

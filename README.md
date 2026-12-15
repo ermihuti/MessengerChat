@@ -48,3 +48,28 @@
 |---|---|
 | **Server-Logfile** | Protokolliert Logins, Logouts und Verbindungsfehler mit Zeitstempel |
 | **Reine Java-Sockets** | Kommunikation über TCP, ohne externe Libraries |
+
+---
+
+## Meilensteine
+
+### PP1: Setup und Must haves
+- [x] Repo, Board, README, Protokoll und Server-Grundgerüst
+- [x] Registrierung und Login
+- [ ] Live-Kontaktliste
+- [ ] 1:1-Chat und gespeicherter Verlauf
+
+### PP2: Should haves
+- [ ] Server-Logfile
+- [ ] Kontaktliste filtern
+- [ ] Ungelesen-Zähler
+
+### PP3: Nice to haves
+- [ ] Gruppenchats
+- [ ] Nudge
+- [ ] Theme und Fenstergröße (Properties)
+
+### PP4: Overkill
+- [ ] Status und Statusnachricht
+- [ ] Dateiübertragung
+- [ ] Nachrichten bearbeiten und löschen

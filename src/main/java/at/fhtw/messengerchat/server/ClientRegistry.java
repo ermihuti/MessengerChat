@@ -7,22 +7,26 @@ import java.util.Map;
 import java.util.TreeMap;
 
 public class ClientRegistry {
-    private final Map<String, ClientHandler> clients = new TreeMap<>();
+    private final Map<String, ClientHandler> handlers = new TreeMap<>();
 
-    public synchronized void add(String username, ClientHandler handler) throws AlreadyLoggedInException {
-        if (clients.containsKey(username)) {
+    public synchronized void register(String username, ClientHandler handler) throws AlreadyLoggedInException {
+        if (handlers.containsKey(username)) {
             throw new AlreadyLoggedInException(username);
         }
-        clients.put(username, handler);
+        handlers.put(username, handler);
     }
 
-    public synchronized void remove(String username, ClientHandler handler) {
-        clients.remove(username, handler);
+    public synchronized void unregister(String username, ClientHandler handler) {
+        handlers.remove(username, handler);
+    }
+
+    public synchronized ClientHandler find(String username) {
+        return handlers.get(username);
     }
 
     public synchronized void broadcastUserList() {
-        UserListMessage message = new UserListMessage(new ArrayList<>(clients.keySet()));
-        for (ClientHandler handler : clients.values()) {
+        UserListMessage message = new UserListMessage(new ArrayList<>(handlers.keySet()));
+        for (ClientHandler handler : handlers.values()) {
             handler.send(message);
         }
     }
