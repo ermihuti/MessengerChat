@@ -50,8 +50,18 @@ public class ClientHandler implements Runnable {
         } catch (IOException e) {
             System.err.println("Verbindung zu " + describe() + " unterbrochen: " + e.getMessage());
         } finally {
+            logout();
             System.out.println(describe() + " getrennt");
         }
+    }
+
+    private void logout() {
+        if (username == null) {
+            return;
+        }
+        ClientRegistry registry = server.getClientRegistry();
+        registry.remove(username, this);
+        registry.broadcastUserList();
     }
 
     private void processLine(String line) {
@@ -84,13 +94,23 @@ public class ClientHandler implements Runnable {
     }
 
     private void handleLogin(LoginMessage message) {
+        if (username != null) {
+            send(new ErrorMessage("Du bist bereits als " + username + " eingeloggt"));
+            return;
+        }
+        ClientRegistry registry = server.getClientRegistry();
         try {
             server.getUserStore().login(message.getUsername(), message.getPassword());
-            username = message.getUsername();
-            send(new SuccessMessage("Login erfolgreich"));
+            synchronized (registry) {
+                registry.add(message.getUsername(), this);
+                username = message.getUsername();
+                send(new SuccessMessage("Login erfolgreich"));
+            }
         } catch (AuthenticationException e) {
             send(new ErrorMessage(e.getMessage()));
+            return;
         }
+        registry.broadcastUserList();
     }
 
     private String describe() {

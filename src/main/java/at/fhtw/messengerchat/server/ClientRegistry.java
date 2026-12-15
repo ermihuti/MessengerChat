@@ -1,5 +1,7 @@
 package at.fhtw.messengerchat.server;
 
+import at.fhtw.messengerchat.common.UserListMessage;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -23,4 +25,10 @@ public class ClientRegistry {
         return new ArrayList<>(clients.keySet());
     }
 
+    public synchronized void broadcastUserList() {
+        UserListMessage message = new UserListMessage(getUsernames());
+        for (ClientHandler handler : clients.values()) {
+            handler.send(message);
+        }
+    }
 }
