@@ -1,5 +1,6 @@
 package at.fhtw.messengerchat.server;
 
+import at.fhtw.messengerchat.common.ChatMessage;
 import at.fhtw.messengerchat.common.ErrorMessage;
 import at.fhtw.messengerchat.common.LoginMessage;
 import at.fhtw.messengerchat.common.Message;
@@ -50,6 +51,9 @@ public class ClientHandler implements Runnable {
         } catch (IOException e) {
             System.err.println("Verbindung zu " + describe() + " unterbrochen: " + e.getMessage());
         } finally {
+            if (username != null) {
+                server.getRegistry().unregister(username, this);
+            }
             System.out.println(describe() + " getrennt");
         }
     }
@@ -69,6 +73,8 @@ public class ClientHandler implements Runnable {
             handleLogin(login);
         } else if (username == null) {
             send(new ErrorMessage("Bitte zuerst einloggen"));
+        } else if (message instanceof ChatMessage chat) {
+            handleChat(chat);
         } else {
             send(new ErrorMessage("Nicht unterstützte Nachricht: " + message.getType()));
         }
@@ -87,10 +93,20 @@ public class ClientHandler implements Runnable {
         try {
             server.getUserStore().login(message.getUsername(), message.getPassword());
             username = message.getUsername();
+            server.getRegistry().register(username, this);
             send(new SuccessMessage("Login erfolgreich"));
         } catch (AuthenticationException e) {
             send(new ErrorMessage(e.getMessage()));
         }
+    }
+
+    private void handleChat(ChatMessage chat) {
+        ClientHandler recipient = server.getRegistry().find(chat.getRecipient());
+        if (recipient == null) {
+            send(new ErrorMessage(chat.getRecipient() + " ist offline"));
+            return;
+        }
+        recipient.send(new ChatMessage(username, chat.getRecipient(), chat.getText()));
     }
 
     private String describe() {
