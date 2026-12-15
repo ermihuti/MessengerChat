@@ -11,12 +11,22 @@ import java.io.PrintWriter;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ServerConnection implements AutoCloseable {
+    public interface MessageListener {
+        void onMessage(Message message);
+
+        default void onDisconnected(String reason) {
+        }
+    }
+
     private static final int CONNECT_TIMEOUT_MS = 3000;
 
     private final String host;
     private final int port;
+    private final List<MessageListener> listeners = new CopyOnWriteArrayList<>();
     private Socket socket;
     private BufferedReader reader;
     private PrintWriter writer;
@@ -43,6 +53,14 @@ public class ServerConnection implements AutoCloseable {
             throw new IOException("Der Server hat die Verbindung geschlossen");
         }
         return Message.parse(line);
+    }
+
+    public void addListener(MessageListener listener) {
+        listeners.add(listener);
+    }
+
+    public void removeListener(MessageListener listener) {
+        listeners.remove(listener);
     }
 
     @Override
