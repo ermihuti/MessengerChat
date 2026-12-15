@@ -7,6 +7,7 @@ import java.net.Socket;
 public class ChatServer {
     private final int port;
     private final UserStore userStore;
+    private final ClientRegistry registry = new ClientRegistry();
 
     public ChatServer(int port, UserStore userStore) {
         this.port = port;
@@ -15,6 +16,10 @@ public class ChatServer {
 
     public UserStore getUserStore() {
         return userStore;
+    }
+
+    public ClientRegistry getRegistry() {
+        return registry;
     }
 
     public void start() throws IOException {

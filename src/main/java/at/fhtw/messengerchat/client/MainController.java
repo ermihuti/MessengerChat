@@ -10,6 +10,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 public class MainController implements ServerConnection.MessageListener {
     @FXML
@@ -25,6 +26,8 @@ public class MainController implements ServerConnection.MessageListener {
 
     private final ObservableList<String> contacts = FXCollections.observableArrayList();
     private String username;
+    private String openContact;
+    private Consumer<String> onContactSelected;
 
     @FXML
     private void initialize() {
@@ -35,8 +38,9 @@ public class MainController implements ServerConnection.MessageListener {
         updateOnlineCount();
     }
 
-    public void start(ServerConnection connection, String username) {
+    public void start(ServerConnection connection, String username, Consumer<String> onContactSelected) {
         this.username = username;
+        this.onContactSelected = onContactSelected;
         userLabel.setText(username);
         connection.addListener(this);
         connection.startReceiving();
@@ -72,5 +76,9 @@ public class MainController implements ServerConnection.MessageListener {
 
     private void showSelection(String contact) {
         selectionLabel.setText(contact == null ? "Kein Kontakt ausgewählt" : "Ausgewählt: " + contact);
+        if (contact != null && !contact.equals(openContact)) {
+            openContact = contact;
+            onContactSelected.accept(contact);
+        }
     }
 }
