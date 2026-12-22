@@ -56,11 +56,11 @@
 ### PP1: Setup und Must haves
 - [x] Repo, Board, README, Protokoll und Server-Grundgerüst
 - [x] Registrierung und Login
-- [ ] Live-Kontaktliste
-- [ ] 1:1-Chat und gespeicherter Verlauf
+- [x] Live-Kontaktliste
+- [x] 1:1-Chat und gespeicherter Verlauf
 
 ### PP2: Should haves
-- [ ] Server-Logfile
+- [x] Server-Logfile
 - [ ] Kontaktliste filtern
 - [ ] Ungelesen-Zähler
 
