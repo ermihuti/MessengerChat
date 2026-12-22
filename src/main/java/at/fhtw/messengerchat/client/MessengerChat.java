@@ -6,7 +6,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.layout.BorderPane;
+import javafx.scene.control.SplitPane;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -15,10 +15,14 @@ import java.nio.file.Path;
 public class MessengerChat extends Application {
     @Override
     public void start(Stage stage) {
+        showLogin(stage);
+        stage.show();
+    }
+
+    private void showLogin(Stage stage) {
         LoginView loginView = new LoginView((connection, username) -> showMain(stage, connection, username));
         stage.setTitle("MessengerChat");
-        stage.setScene(new Scene(loginView.getRoot(), 380, 360));
-        stage.show();
+        showScene(stage, loginView.getRoot(), 380, 360);
     }
 
     private void showMain(Stage stage, ServerConnection connection, String username) {
@@ -28,7 +32,7 @@ public class MessengerChat extends Application {
             contactPane = loader.load();
         } catch (IOException e) {
             connection.close();
-            new Alert(Alert.AlertType.ERROR, "Hauptfenster konnte nicht geladen werden: " + e.getMessage()).showAndWait();
+            showError(stage, "Hauptfenster konnte nicht geladen werden: " + e.getMessage());
             Platform.exit();
             return;
         }
@@ -36,13 +40,46 @@ public class MessengerChat extends Application {
         ChatHistoryStore historyStore = new ChatHistoryStore(Path.of("data", "history", username));
         ChatView chatView = new ChatView(username, connection, historyStore);
 
-        BorderPane root = new BorderPane(chatView.getRoot());
-        root.setLeft(contactPane);
+        SplitPane root = new SplitPane(contactPane, chatView.getRoot());
+        root.setDividerPositions(0.28);
+        SplitPane.setResizableWithParent(contactPane, false);
         stage.setTitle("MessengerChat - " + username);
-        stage.setScene(new Scene(root, 900, 520));
+        showScene(stage, root, 900, 520);
         stage.setOnCloseRequest(event -> connection.close());
 
         connection.addListener(chatView::handle);
-        controller.start(connection, username, chatView::openChat);
+        controller.start(connection, username, new MainController.MainListener() {
+            @Override
+            public void onContactSelected(String contact) {
+                chatView.openChat(contact);
+            }
+
+            @Override
+            public void onLogout() {
+                connection.close();
+                showLogin(stage);
+            }
+
+            @Override
+            public void onConnectionLost(String reason) {
+                connection.close();
+                showLogin(stage);
+                showError(stage, reason);
+            }
+        });
+    }
+
+    private void showScene(Stage stage, Parent root, double width, double height) {
+        Scene scene = new Scene(root, width, height);
+        scene.getStylesheets().add(MessengerChat.class.getResource("style.css").toExternalForm());
+        stage.setScene(scene);
+    }
+
+    private void showError(Stage stage, String text) {
+        Alert alert = new Alert(Alert.AlertType.ERROR, text);
+        alert.initOwner(stage);
+        alert.setTitle("Fehler");
+        alert.setHeaderText(null);
+        alert.showAndWait();
     }
 }
