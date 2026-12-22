@@ -16,7 +16,7 @@ public class UserStore {
     private static final int MIN_PASSWORD_LENGTH = 4;
 
     private final Path file;
-    private final Map<String, String> users = new HashMap<>();
+    private final Map<String, StoredUser> users = new HashMap<>();
 
     public UserStore(Path file) throws IOException {
         this.file = file;
@@ -28,7 +28,8 @@ public class UserStore {
         if (users.containsKey(username)) {
             throw new UserAlreadyExistsException(username);
         }
-        users.put(username, password);
+        String salt = PasswordHasher.generateSalt();
+        users.put(username, new StoredUser(salt, PasswordHasher.hash(password, salt)));
         try {
             save();
         } catch (IOException e) {
@@ -38,13 +39,13 @@ public class UserStore {
     }
 
     public synchronized void login(String username, String password) throws AuthenticationException {
-        String storedPassword = users.get(username);
-        if (storedPassword == null || !storedPassword.equals(password)) {
+        StoredUser user = users.get(username);
+        if (user == null || !user.matches(password)) {
             throw new InvalidCredentialsException();
         }
     }
 
-    private void validate(String username, String password) throws AuthenticationException {
+    private void validate(String username, String password) throws InvalidInputException {
         if (username.length() < MIN_USERNAME_LENGTH || username.length() > MAX_USERNAME_LENGTH) {
             throw new InvalidInputException("Der Benutzername braucht " + MIN_USERNAME_LENGTH + " bis "
                     + MAX_USERNAME_LENGTH + " Zeichen");
@@ -65,12 +66,12 @@ public class UserStore {
             return;
         }
         for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-            if (line.isBlank()) {
+            if (line.trim().isEmpty()) {
                 continue;
             }
-            String[] parts = line.split(FIELD_SEPARATOR, 2);
-            if (parts.length == 2) {
-                users.put(parts[0], parts[1]);
+            String[] parts = line.split(FIELD_SEPARATOR, 3);
+            if (parts.length == 3) {
+                users.put(parts[0], new StoredUser(parts[1], parts[2]));
             } else {
                 System.err.println("Ungültige Zeile in " + file + " übersprungen");
             }
@@ -83,9 +84,24 @@ public class UserStore {
             Files.createDirectories(parent);
         }
         List<String> lines = new ArrayList<>();
-        for (Map.Entry<String, String> entry : users.entrySet()) {
-            lines.add(entry.getKey() + FIELD_SEPARATOR + entry.getValue());
+        for (Map.Entry<String, StoredUser> entry : users.entrySet()) {
+            StoredUser user = entry.getValue();
+            lines.add(entry.getKey() + FIELD_SEPARATOR + user.salt + FIELD_SEPARATOR + user.hash);
         }
         Files.write(file, lines, StandardCharsets.UTF_8);
+    }
+
+    private static class StoredUser {
+        private final String salt;
+        private final String hash;
+
+        StoredUser(String salt, String hash) {
+            this.salt = salt;
+            this.hash = hash;
+        }
+
+        boolean matches(String password) {
+            return PasswordHasher.matches(password, salt, hash);
+        }
     }
 }
