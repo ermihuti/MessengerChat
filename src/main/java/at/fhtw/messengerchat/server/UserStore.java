@@ -40,23 +40,23 @@ public class UserStore {
     public synchronized void login(String username, String password) throws AuthenticationException {
         String storedPassword = users.get(username);
         if (storedPassword == null || !storedPassword.equals(password)) {
-            throw new AuthenticationException("Benutzername oder Passwort falsch");
+            throw new InvalidCredentialsException();
         }
     }
 
     private void validate(String username, String password) throws AuthenticationException {
         if (username.length() < MIN_USERNAME_LENGTH || username.length() > MAX_USERNAME_LENGTH) {
-            throw new AuthenticationException("Der Benutzername braucht " + MIN_USERNAME_LENGTH + " bis "
+            throw new InvalidInputException("Der Benutzername braucht " + MIN_USERNAME_LENGTH + " bis "
                     + MAX_USERNAME_LENGTH + " Zeichen");
         }
         if (!username.matches("[A-Za-z0-9_]+")) {
-            throw new AuthenticationException("Der Benutzername darf nur Buchstaben, Ziffern und _ enthalten");
+            throw new InvalidInputException("Der Benutzername darf nur Buchstaben, Ziffern und _ enthalten");
         }
         if (password.length() < MIN_PASSWORD_LENGTH) {
-            throw new AuthenticationException("Das Passwort braucht mindestens " + MIN_PASSWORD_LENGTH + " Zeichen");
+            throw new InvalidInputException("Das Passwort braucht mindestens " + MIN_PASSWORD_LENGTH + " Zeichen");
         }
         if (password.contains("\n") || password.contains("\r")) {
-            throw new AuthenticationException("Das Passwort darf keine Zeilenumbrüche enthalten");
+            throw new InvalidInputException("Das Passwort darf keine Zeilenumbrüche enthalten");
         }
     }
 
