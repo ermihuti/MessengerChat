@@ -62,7 +62,7 @@
 ### PP2: Should haves
 - [x] Server-Logfile
 - [x] Kontaktliste filtern
-- [ ] Ungelesen-Zähler
+- [x] Ungelesen-Zähler
 
 ### PP3: Nice to haves
 - [ ] Gruppenchats

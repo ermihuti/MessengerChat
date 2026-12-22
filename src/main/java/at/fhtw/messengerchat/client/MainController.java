@@ -1,5 +1,6 @@
 package at.fhtw.messengerchat.client;
 
+import at.fhtw.messengerchat.common.ChatMessage;
 import at.fhtw.messengerchat.common.Message;
 import at.fhtw.messengerchat.common.UserListMessage;
 
@@ -12,7 +13,9 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MainController implements ServerConnection.MessageListener {
     public interface MainListener {
@@ -36,6 +39,7 @@ public class MainController implements ServerConnection.MessageListener {
 
     private final ObservableList<String> contacts = FXCollections.observableArrayList();
     private final FilteredList<String> filteredContacts = new FilteredList<>(contacts);
+    private final Map<String, Integer> unreadCounts = new HashMap<>();
     private final Label placeholder = new Label();
     private String username;
     private String openContact;
@@ -45,6 +49,7 @@ public class MainController implements ServerConnection.MessageListener {
     private void initialize() {
         contactList.setItems(filteredContacts);
         contactList.setPlaceholder(placeholder);
+        contactList.setCellFactory(list -> new UnreadContactCell(unreadCounts));
         contactList.setOnMouseClicked(event -> {
             if (event.getClickCount() == 1) {
                 openSelectedContact();
@@ -71,7 +76,19 @@ public class MainController implements ServerConnection.MessageListener {
     public void onMessage(Message message) {
         if (message instanceof UserListMessage userList) {
             updateContacts(userList.getUsers());
+        } else if (message instanceof ChatMessage chat && !chat.getSender().equals(openContact)) {
+            unreadCounts.merge(chat.getSender(), 1, Integer::sum);
+            contactList.refresh();
         }
+    }
+
+    public void chatOpened(String contact) {
+        openContact = contact;
+        selectionLabel.setText("Ausgewählt: " + contact);
+        unreadCounts.remove(contact);
+        contactList.getSelectionModel().clearSelection();
+        selectOpenContact();
+        contactList.refresh();
     }
 
     @Override
@@ -104,8 +121,6 @@ public class MainController implements ServerConnection.MessageListener {
         if (contact == null) {
             return;
         }
-        openContact = contact;
-        selectionLabel.setText("Ausgewählt: " + contact);
         listener.onContactSelected(contact);
     }
 
