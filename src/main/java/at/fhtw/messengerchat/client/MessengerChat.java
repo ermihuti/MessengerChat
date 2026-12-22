@@ -48,6 +48,7 @@ public class MessengerChat extends Application {
         stage.setOnCloseRequest(event -> connection.close());
 
         connection.addListener(chatView::handle);
+        chatView.setOnChatOpened(controller::chatOpened);
         controller.start(connection, username, new MainController.MainListener() {
             @Override
             public void onContactSelected(String contact) {

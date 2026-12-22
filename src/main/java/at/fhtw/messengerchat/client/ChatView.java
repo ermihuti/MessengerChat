@@ -18,6 +18,7 @@ import javafx.scene.layout.VBox;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class ChatView {
     private static final String ERROR_STYLE = "-fx-text-fill: #c62828;";
@@ -34,6 +35,8 @@ public class ChatView {
     private final Label statusLabel = new Label();
     private final BorderPane root = new BorderPane();
     private String partner;
+    private Consumer<String> chatOpenedListener = contact -> {
+    };
 
     public ChatView(String username, ServerConnection connection, ChatHistoryStore historyStore) {
         this.username = username;
@@ -50,11 +53,16 @@ public class ChatView {
         return root;
     }
 
+    public void setOnChatOpened(Consumer<String> listener) {
+        chatOpenedListener = listener;
+    }
+
     public void openChat(String newPartner) {
         if (newPartner.isEmpty()) {
             return;
         }
         partner = newPartner;
+        chatOpenedListener.accept(newPartner);
         messageList.getItems().clear();
         inputField.setDisable(false);
         sendButton.setDisable(false);

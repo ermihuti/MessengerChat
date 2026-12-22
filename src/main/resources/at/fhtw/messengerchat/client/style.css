@@ -51,3 +51,12 @@
 .section-title {
     -fx-font-weight: bold;
 }
+
+.unread-badge {
+    -fx-background-color: #c62828;
+    -fx-background-radius: 10;
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 1 7 1 7;
+}
