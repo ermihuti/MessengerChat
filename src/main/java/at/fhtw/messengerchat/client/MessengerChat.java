@@ -15,10 +15,14 @@ import java.nio.file.Path;
 public class MessengerChat extends Application {
     @Override
     public void start(Stage stage) {
+        showLogin(stage);
+        stage.show();
+    }
+
+    private void showLogin(Stage stage) {
         LoginView loginView = new LoginView((connection, username) -> showMain(stage, connection, username));
         stage.setTitle("MessengerChat");
         stage.setScene(new Scene(loginView.getRoot(), 380, 360));
-        stage.show();
     }
 
     private void showMain(Stage stage, ServerConnection connection, String username) {
@@ -28,7 +32,7 @@ public class MessengerChat extends Application {
             contactPane = loader.load();
         } catch (IOException e) {
             connection.close();
-            new Alert(Alert.AlertType.ERROR, "Hauptfenster konnte nicht geladen werden: " + e.getMessage()).showAndWait();
+            showError(stage, "Hauptfenster konnte nicht geladen werden: " + e.getMessage());
             Platform.exit();
             return;
         }
@@ -43,6 +47,32 @@ public class MessengerChat extends Application {
         stage.setOnCloseRequest(event -> connection.close());
 
         connection.addListener(chatView::handle);
-        controller.start(connection, username, chatView::openChat);
+        controller.start(connection, username, new MainController.MainListener() {
+            @Override
+            public void onContactSelected(String contact) {
+                chatView.openChat(contact);
+            }
+
+            @Override
+            public void onLogout() {
+                connection.close();
+                showLogin(stage);
+            }
+
+            @Override
+            public void onConnectionLost(String reason) {
+                connection.close();
+                showLogin(stage);
+                showError(stage, reason);
+            }
+        });
+    }
+
+    private void showError(Stage stage, String text) {
+        Alert alert = new Alert(Alert.AlertType.ERROR, text);
+        alert.initOwner(stage);
+        alert.setTitle("Fehler");
+        alert.setHeaderText(null);
+        alert.showAndWait();
     }
 }

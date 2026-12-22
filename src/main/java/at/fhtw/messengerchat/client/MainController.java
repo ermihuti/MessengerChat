@@ -13,13 +13,18 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 
 import java.util.List;
-import java.util.function.Consumer;
 
 public class MainController implements ServerConnection.MessageListener {
+    public interface MainListener {
+        void onContactSelected(String contact);
+
+        void onLogout();
+
+        void onConnectionLost(String reason);
+    }
+
     @FXML
     private Label userLabel;
-    @FXML
-    private Label connectionLabel;
     @FXML
     private Label onlineCountLabel;
     @FXML
@@ -34,7 +39,7 @@ public class MainController implements ServerConnection.MessageListener {
     private final Label placeholder = new Label();
     private String username;
     private String openContact;
-    private Consumer<String> onContactSelected;
+    private MainListener listener;
 
     @FXML
     private void initialize() {
@@ -54,9 +59,9 @@ public class MainController implements ServerConnection.MessageListener {
         showContactInfo();
     }
 
-    public void start(ServerConnection connection, String username, Consumer<String> onContactSelected) {
+    public void start(ServerConnection connection, String username, MainListener listener) {
         this.username = username;
-        this.onContactSelected = onContactSelected;
+        this.listener = listener;
         userLabel.setText(username);
         connection.addListener(this);
         connection.startReceiving();
@@ -71,9 +76,12 @@ public class MainController implements ServerConnection.MessageListener {
 
     @Override
     public void onDisconnected(String reason) {
-        connectionLabel.setText(reason);
-        connectionLabel.setStyle("-fx-text-fill: #c62828;");
-        updateContacts(List.of());
+        listener.onConnectionLost(reason);
+    }
+
+    @FXML
+    private void handleLogout() {
+        listener.onLogout();
     }
 
     private void updateContacts(List<String> onlineUsers) {
@@ -98,7 +106,7 @@ public class MainController implements ServerConnection.MessageListener {
         }
         openContact = contact;
         selectionLabel.setText("Ausgewählt: " + contact);
-        onContactSelected.accept(contact);
+        listener.onContactSelected(contact);
     }
 
     private void selectOpenContact() {
