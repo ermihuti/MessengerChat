@@ -6,7 +6,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
-import javafx.scene.layout.BorderPane;
+import javafx.scene.control.SplitPane;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -22,7 +22,7 @@ public class MessengerChat extends Application {
     private void showLogin(Stage stage) {
         LoginView loginView = new LoginView((connection, username) -> showMain(stage, connection, username));
         stage.setTitle("MessengerChat");
-        stage.setScene(new Scene(loginView.getRoot(), 380, 360));
+        showScene(stage, loginView.getRoot(), 380, 360);
     }
 
     private void showMain(Stage stage, ServerConnection connection, String username) {
@@ -40,10 +40,11 @@ public class MessengerChat extends Application {
         ChatHistoryStore historyStore = new ChatHistoryStore(Path.of("data", "history", username));
         ChatView chatView = new ChatView(username, connection, historyStore);
 
-        BorderPane root = new BorderPane(chatView.getRoot());
-        root.setLeft(contactPane);
+        SplitPane root = new SplitPane(contactPane, chatView.getRoot());
+        root.setDividerPositions(0.28);
+        SplitPane.setResizableWithParent(contactPane, false);
         stage.setTitle("MessengerChat - " + username);
-        stage.setScene(new Scene(root, 900, 520));
+        showScene(stage, root, 900, 520);
         stage.setOnCloseRequest(event -> connection.close());
 
         connection.addListener(chatView::handle);
@@ -66,6 +67,12 @@ public class MessengerChat extends Application {
                 showError(stage, reason);
             }
         });
+    }
+
+    private void showScene(Stage stage, Parent root, double width, double height) {
+        Scene scene = new Scene(root, width, height);
+        scene.getStylesheets().add(MessengerChat.class.getResource("style.css").toExternalForm());
+        stage.setScene(scene);
     }
 
     private void showError(Stage stage, String text) {

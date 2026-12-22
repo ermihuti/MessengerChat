@@ -1,40 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="at.fhtw.messengerchat.client.MainController" prefWidth="240">
-    <padding>
-        <Insets top="12" right="12" bottom="12" left="12"/>
-    </padding>
-    <top>
-        <VBox spacing="4">
-            <padding>
-                <Insets bottom="10"/>
-            </padding>
-            <Label fx:id="userLabel" style="-fx-font-size: 18px; -fx-font-weight: bold;"/>
-            <Label style="-fx-text-fill: #2e7d32;" text="Verbunden"/>
-            <Button onAction="#handleLogout" text="Logout"/>
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="at.fhtw.messengerchat.client.MainController"
+      minWidth="220" spacing="8" styleClass="contact-pane">
+    <HBox alignment="CENTER_LEFT" spacing="8">
+        <VBox HBox.hgrow="ALWAYS">
+            <Label fx:id="userLabel" styleClass="user-name"/>
+            <Label styleClass="connection-status" text="Verbunden"/>
         </VBox>
-    </top>
-    <center>
-        <VBox spacing="6">
-            <Label fx:id="onlineCountLabel" style="-fx-font-weight: bold;"/>
-            <TextField fx:id="searchField" promptText="Kontakt suchen"/>
-            <ListView fx:id="contactList" VBox.vgrow="ALWAYS"/>
-        </VBox>
-    </center>
-    <bottom>
-        <Label fx:id="selectionLabel" text="Kein Kontakt ausgewählt">
-            <padding>
-                <Insets top="8"/>
-            </padding>
-        </Label>
-    </bottom>
-</BorderPane>
+        <Button minWidth="-Infinity" onAction="#handleLogout" text="Logout"/>
+    </HBox>
+    <Label fx:id="onlineCountLabel" styleClass="section-title"/>
+    <TextField fx:id="searchField" promptText="Kontakt suchen"/>
+    <ListView fx:id="contactList" VBox.vgrow="ALWAYS"/>
+    <Label fx:id="selectionLabel" text="Kein Kontakt ausgewählt"/>
+</VBox>
