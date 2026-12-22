@@ -14,6 +14,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 
 public class ClientHandler implements Runnable {
@@ -33,26 +34,34 @@ public class ClientHandler implements Runnable {
 
     public synchronized void send(Message message) {
         PrintWriter writer = out;
-        if (writer != null) {
-            writer.println(message.serialize());
+        if (writer == null) {
+            return;
+        }
+        writer.println(message.serialize());
+        if (writer.checkError()) {
+            server.getLogger().warn("Senden an " + describe() + " fehlgeschlagen");
         }
     }
 
     @Override
     public void run() {
-        try (socket;
-             BufferedReader reader = new BufferedReader(
-                     new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
+        server.getLogger().info("Neue Verbindung von " + socket.getRemoteSocketAddress());
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
             out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
             String line;
             while ((line = reader.readLine()) != null) {
                 processLine(line);
             }
+        } catch (SocketException e) {
+            server.getLogger().warn("Verbindung zu " + describe() + " abgebrochen: " + e.getMessage());
         } catch (IOException e) {
-            System.err.println("Verbindung zu " + describe() + " unterbrochen: " + e.getMessage());
+            server.getLogger().error("Lesefehler bei " + describe() + ": " + e.getMessage());
         } finally {
+            String name = describe();
             logout();
-            System.out.println(describe() + " getrennt");
+            closeSocket();
+            server.getLogger().info(name + " getrennt");
         }
     }
 
@@ -69,19 +78,23 @@ public class ClientHandler implements Runnable {
         try {
             handle(Message.parse(line));
         } catch (ProtocolException e) {
+            server.getLogger().warn("Ungültige Nachricht von " + describe() + ": " + e.getMessage());
             send(new ErrorMessage("Ungültige Nachricht: " + e.getMessage()));
+        } catch (RuntimeException e) {
+            server.getLogger().error("Interner Fehler bei " + describe() + ": " + e);
+            send(new ErrorMessage("Interner Serverfehler"));
         }
     }
 
     private void handle(Message message) {
-        if (message instanceof RegisterMessage register) {
-            handleRegister(register);
-        } else if (message instanceof LoginMessage login) {
-            handleLogin(login);
+        if (message instanceof RegisterMessage) {
+            handleRegister((RegisterMessage) message);
+        } else if (message instanceof LoginMessage) {
+            handleLogin((LoginMessage) message);
         } else if (username == null) {
             send(new ErrorMessage("Bitte zuerst einloggen"));
-        } else if (message instanceof ChatMessage chat) {
-            handleChat(chat);
+        } else if (message instanceof ChatMessage) {
+            handleChat((ChatMessage) message);
         } else {
             send(new ErrorMessage("Nicht unterstützte Nachricht: " + message.getType()));
         }
@@ -90,8 +103,14 @@ public class ClientHandler implements Runnable {
     private void handleRegister(RegisterMessage message) {
         try {
             server.getUserStore().register(message.getUsername(), message.getPassword());
+            server.getLogger().info("Neuer Benutzer registriert: " + message.getUsername());
             send(new SuccessMessage("Registrierung erfolgreich"));
+        } catch (UserAlreadyExistsException e) {
+            server.getLogger().warn("Registrierung abgelehnt: " + e.getMessage());
+            send(new ErrorMessage(e.getMessage()));
         } catch (AuthenticationException e) {
+            server.getLogger().warn("Registrierung fehlgeschlagen für '" + message.getUsername() + "': "
+                    + e.getMessage());
             send(new ErrorMessage(e.getMessage()));
         }
     }
@@ -107,9 +126,15 @@ public class ClientHandler implements Runnable {
             synchronized (registry) {
                 registry.register(message.getUsername(), this);
                 username = message.getUsername();
+                server.getLogger().info(username + " eingeloggt");
                 send(new SuccessMessage("Login erfolgreich"));
             }
+        } catch (InvalidCredentialsException e) {
+            server.getLogger().warn("Fehlgeschlagener Login für '" + message.getUsername() + "'");
+            send(new ErrorMessage(e.getMessage()));
+            return;
         } catch (AuthenticationException e) {
+            server.getLogger().warn("Login fehlgeschlagen für '" + message.getUsername() + "': " + e.getMessage());
             send(new ErrorMessage(e.getMessage()));
             return;
         }
@@ -119,13 +144,25 @@ public class ClientHandler implements Runnable {
     private void handleChat(ChatMessage chat) {
         ClientHandler recipient = server.getRegistry().find(chat.getRecipient());
         if (recipient == null) {
+            server.getLogger().warn("Nachricht von " + username + " an offline-User " + chat.getRecipient());
             send(new ErrorMessage(chat.getRecipient() + " ist offline"));
             return;
         }
         recipient.send(new ChatMessage(username, chat.getRecipient(), chat.getText()));
     }
 
+    private void closeSocket() {
+        try {
+            socket.close();
+        } catch (IOException e) {
+            server.getLogger().warn("Socket konnte nicht geschlossen werden: " + e.getMessage());
+        }
+    }
+
     private String describe() {
-        return username != null ? username : String.valueOf(socket.getRemoteSocketAddress());
+        if (username != null) {
+            return username;
+        }
+        return String.valueOf(socket.getRemoteSocketAddress());
     }
 }
